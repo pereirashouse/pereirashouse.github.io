@@ -426,7 +426,7 @@
       de: ["Banco Eletrônico Solar"],
       corpo: ["Compra de R$ 89,90 aprovada no cartão final 4421, em Livraria Central. ", { t: "Não reconhece? Ligue para o número no verso do seu cartão", c: "oficial" }, ". ", { t: "Não enviamos links por SMS", c: "oficial" }, "."],
       resposta: "legitima",
-      explicacao: "A mensagem informa sem pedir nada e manda você ao telefone impresso no cartão, um canal que você já tem. Não há link para clicar." },
+      explicacao: "A mensagem informa sem pedir nada e manda você ao telefone impresso no cartão, um canal que você já tem. Não há link para clicar. Atenção: o nome do remetente de um SMS pode ser falsificado, então o que torna esta mensagem segura é o conteúdo, não o nome do banco." },
     { canal: "app", hora: "20:18", inicial: "S",
       de: [{ t: "Seguranca_VideoMais_Oficial", c: "remetente" }],
       corpo: [{ t: "Seu canal será excluído em 24 horas", c: "pressao" }, " por violação de direitos autorais. Para contestar, ", { t: "envie o código de 6 dígitos que chegou no seu SMS", c: "pedido" }, "."],
@@ -448,10 +448,10 @@
       resposta: "golpe",
       explicacao: "O endereço começa com bancosolar.com.br, mas o dono real é alerta-cliente.com. O texto usa autoridade para intimidar e pede senha, algo que banco nenhum faz por e-mail." },
     { canal: "app", hora: "11:37", inicial: "9",
-      de: [{ t: "Coordenação 9º B · grupo oficial da escola", c: "oficial" }],
+      de: ["Coordenação 9º B"],
       corpo: ["Lembrete: a feira de ciências foi adiada para 14/11. ", { t: "O comunicado completo está no mural e no site da escola", c: "oficial" }, "."],
       resposta: "legitima",
-      explicacao: "Aviso informativo, sem link e sem pedido, que aponta para dois canais oficiais que você pode conferir por conta própria." },
+      explicacao: "Aviso informativo, sem link e sem pedido, que aponta para dois canais oficiais que você pode conferir por conta própria. Repare: o nome do grupo não prova nada, porque qualquer um pode criar um grupo com esse nome. A confiança vem de poder conferir no mural e no site." },
     { canal: "sms", hora: "17:03", inicial: "C",
       de: ["Clínica Vida"],
       corpo: ["Sua consulta é amanhã, às 9h. ", { t: "Para remarcar, ligue para o número do seu cartão de atendimento", c: "oficial" }, ". Não responda esta mensagem."],
@@ -534,7 +534,26 @@
       cat, confirmarReset: false
     };
   }
-  let S = novoEstado();
+  const CHAVE = "operacao-anzol-v1";
+  function salvar() {
+    try {
+      const c = Object.assign({}, S, { m1: Object.assign({}, S.m1, { marks: [...S.m1.marks], prep: null }), confirmarReset: false });
+      localStorage.setItem(CHAVE, JSON.stringify(c));
+    } catch (e) {}
+  }
+  function carregar() {
+    try {
+      const raw = localStorage.getItem(CHAVE);
+      if (!raw) return novoEstado();
+      const d = JSON.parse(raw), base = novoEstado();
+      const st = Object.assign(base, d);
+      st.m1 = Object.assign(novoEstado().m1, d.m1, { marks: new Set(d.m1 && d.m1.marks || []), prep: null });
+      st.m2 = Object.assign(novoEstado().m2, d.m2);
+      st.m3 = Object.assign(novoEstado().m3, d.m3);
+      return st;
+    } catch (e) { return novoEstado(); }
+  }
+  let S = carregar();
   let timer = null;
 
   const view = document.getElementById("view");
@@ -551,6 +570,7 @@
   function somar(p) {
     S.pontos += p;
     document.getElementById("pontos").textContent = S.pontos + " pts";
+    salvar();
   }
 
   /* ---------- Navegação ---------- */
@@ -570,14 +590,15 @@
     });
     document.getElementById("pontos").textContent = S.pontos + " pts";
     if (S.view === "m3") m3Atualizar();
+    salvar();
   }
 
   /* ---------- Início ---------- */
   function telaInicio() {
     const ab = [
       { k: "link", t: "Toco no link para cancelar o Pix.", c: "É exatamente o que o golpista quer. O link leva a uma página que imita o banco e captura seus dados." },
-      { k: "ignorar", t: "Ignoro a mensagem.", c: "Melhor do que tocar no link. Mas e se fosse verdade? Ainda falta confirmar por um canal seguro." },
-      { k: "app", t: "Abro o app do banco que já está no meu celular.", c: "Atitude de perito: você confere pelo canal oficial sem usar nada que veio na mensagem." }
+      { k: "ignorar", t: "Ignoro a mensagem.", c: "Melhor do que tocar no link. Mas e se fosse verdade? Ainda falta confirmar por um canal seguro. +20 pts" },
+      { k: "app", t: "Abro o app do banco que já está no meu celular.", c: "Atitude de perito: você confere pelo canal oficial sem usar nada que veio na mensagem. +50 pts" }
     ];
     const escolhida = ab.find((o) => o.k === S.abertura);
     const prog1 = S.m1.resultados.length, prog2 = S.m2.resultados.length;
@@ -601,9 +622,9 @@
             <div class="phone-from"><span class="avatar" aria-hidden="true">?</span><div class="from-name">+55 11 93315-0087</div></div>
             <div class="bubble">Seu Pix de R$ 1.200,00 foi agendado para 08h. Não reconhece? Cancele em 10 minutos: <span class="seg-link">pix-cancela.com</span></div>
           </div>
-          <h2 style="margin-top:16px">O que você faria agora?</h2>
+          <h2 style="margin-top:16px">O que você faria agora? <small style="font-size:0.8rem;font-weight:400;color:var(--muted)">(uma escolha só)</small></h2>
           <div class="opcoes-abertura">
-            ${ab.map((o) => `<button type="button" class="btn" data-acao="abertura" data-k="${o.k}" aria-pressed="${S.abertura === o.k}">${esc(o.t)}</button>`).join("")}
+            ${ab.map((o) => `<button type="button" class="btn" data-acao="abertura" data-k="${o.k}" aria-pressed="${S.abertura === o.k}" ${S.abertura && S.abertura !== o.k ? "disabled" : ""}>${esc(o.t)}</button>`).join("")}
           </div>
           ${escolhida ? `<p class="comentario" role="status">${esc(escolhida.c)}</p>` : ""}
         </div>
@@ -696,8 +717,8 @@
         <p class="kicker">Procedimento</p>
         <ol class="passos">
           <li>Toque nos trechos da mensagem que são <strong>pistas</strong> do que ela é. Toque de novo para desmarcar.</li>
-          <li>Links mostram o endereço completo no inspetor.</li>
-          <li>Dê o veredito. Cada pista certa vale pontos; marcar o que não é pista tira pontos.</li>
+          <li>O primeiro toque num link só abre o inspetor com o endereço completo. Toque de novo para marcá-lo como pista.</li>
+          <li>Dê o veredito. Cada pista certa vale +30; cada marca errada tira 30. Chutar tudo não compensa.</li>
         </ol>
         <p class="contador" aria-live="polite">${n} ${n === 1 ? "trecho marcado" : "trechos marcados"}</p>
         <div class="btn-row">
@@ -709,7 +730,7 @@
     const r = S.m1.ultimo;
     const ultimo = S.m1.idx === M1.length - 1;
     return `<div class="card painel" role="status">
-      <p class="resultado-titulo ${r.ok ? "ok" : "erro"}">${r.ok ? "Veredito correto" : "Veredito incorreto"}</p>
+      <p class="resultado-titulo ${r.ok ? "ok" : "erro"}" id="m1-res" tabindex="-1">${r.ok ? "Veredito correto" : "Veredito incorreto"}</p>
       <p><strong>${m.resposta === "golpe" ? "Esta mensagem é golpe." : "Esta mensagem é legítima."}</strong> ${esc(m.explicacao)}</p>
       <div class="placar-caso">
         <div><b>${r.found}/${r.total}</b><span>pistas achadas</span></div>
@@ -738,7 +759,7 @@
       <div class="missao-head">
         <p class="kicker">Missão 1 · Perícia de mensagens</p>
         <h1 tabindex="-1">Caso ${String(S.m1.idx + 1).padStart(2, "0")} de ${total}</h1>
-        <div class="progresso" aria-hidden="true"><div style="width:${pct(S.m1.idx, total)}%"></div></div>
+        <div class="progresso" aria-hidden="true"><div style="width:${pct(S.m1.idx + (S.m1.revelado ? 1 : 0), total)}%"></div></div>
       </div>
       <div class="duas">
         <div id="caso">${casoHtml(m)}</div>
@@ -751,14 +772,15 @@
     document.getElementById("caso").innerHTML = casoHtml(m);
     document.getElementById("painel").innerHTML = painelHtml(m);
     if (focoId) { const el = view.querySelector(`[data-id="${focoId}"]`); if (el) el.focus(); }
+    salvar();
   }
   function m1Toggle(id) {
     if (S.m1.revelado) return;
     const prep = S.m1.prep;
     const sg = prep.de.concat(prep.corpo).find((s) => s.id === id);
     if (!sg) return;
+    if (sg.url && S.m1.inspetor !== sg.url) { S.m1.inspetor = sg.url; m1Parcial(id); return; }
     if (S.m1.marks.has(id)) S.m1.marks.delete(id); else S.m1.marks.add(id);
-    if (sg.url) S.m1.inspetor = sg.url;
     m1Parcial(id);
   }
   function m1Veredito(v) {
@@ -775,12 +797,13 @@
         if (marked) { found++; S.cat[sg.c].f++; } else missed++;
       } else if (marked) falsos++;
     });
-    const pts = Math.max(0, (ok ? 100 : 0) + found * 30 - falsos * 10);
+    const pts = Math.max(0, (ok ? 100 : 0) + found * 30 - falsos * 30);
     S.m1.ultimo = { ok, found, total: found + missed, falsos, pts };
     S.m1.resultados.push(S.m1.ultimo);
     S.m1.revelado = true;
     somar(pts);
     m1Parcial();
+    const rt = document.getElementById("m1-res"); if (rt) rt.focus({ preventScroll: true });
     const p = document.getElementById("painel");
     if (p && window.matchMedia("(max-width: 879px)").matches) p.scrollIntoView({ behavior: (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"), block: "start" });
   }
@@ -857,7 +880,7 @@
       <div class="missao-head">
         <p class="kicker">Missão 2 · Anatomia do link</p>
         <h1 tabindex="-1">Endereço ${String(S.m2.idx + 1).padStart(2, "0")} de ${total}</h1>
-        <div class="progresso" aria-hidden="true"><div style="width:${pct(S.m2.idx, total)}%"></div></div>
+        <div class="progresso" aria-hidden="true"><div style="width:${pct(S.m2.idx + (S.m2.etapa === "feito" ? 1 : 0), total)}%"></div></div>
       </div>
       <div class="duas">
         <div class="card stack" style="gap:14px">
@@ -1016,7 +1039,7 @@
     ov.innerHTML = `<div class="overlay-in">
       <p class="kicker">Desafio B · troca de aparelho</p>
       <h2 id="ov-titulo" style="font-size:1.6rem">Dupla visitante: encontrem os gatilhos</h2>
-      <p style="color:var(--muted)">Apontem em voz alta cada gatilho desta mensagem. Quando o tempo acabar, toquem em Revelar.</p>
+      <p style="color:var(--muted)">Apontem em voz alta cada gatilho desta mensagem. Quando o tempo acabar (ou ao tocar em Revelar), a dupla pode concluir a troca. Esc cancela sem pontos.</p>
       ${phoneHtml(m3Mensagem())}
       <p class="relogio" id="relogio" aria-live="off">00:30</p>
       <div id="ov-revela" hidden class="card">
@@ -1025,13 +1048,13 @@
       </div>
       <div class="btn-row">
         <button type="button" class="btn" id="ov-revelar">Revelar</button>
-        <button type="button" class="btn btn-primary" id="ov-fechar">Concluir troca</button>
+        <button type="button" class="btn btn-primary" id="ov-fechar" disabled>Concluir troca</button>
       </div>
     </div>`;
     ov.hidden = false;
     document.body.style.overflow = "hidden";
     const rel = document.getElementById("relogio");
-    const revelar = () => { clearInterval(timer); document.getElementById("ov-revela").hidden = false; rel.textContent = "Tempo!"; };
+    const revelar = () => { clearInterval(timer); document.getElementById("ov-revela").hidden = false; rel.textContent = "Tempo!"; document.getElementById("ov-fechar").disabled = false; };
     clearInterval(timer);
     timer = setInterval(() => {
       seg--;
@@ -1039,16 +1062,16 @@
       if (seg <= 0) revelar();
     }, 1000);
     document.getElementById("ov-revelar").addEventListener("click", revelar);
-    document.getElementById("ov-fechar").addEventListener("click", fecharTroca);
+    document.getElementById("ov-fechar").addEventListener("click", () => fecharTroca(false));
     document.getElementById("ov-revelar").focus();
   }
-  function fecharTroca() {
+  function fecharTroca(cancelar) {
     clearInterval(timer);
     const ov = document.getElementById("overlay");
     ov.hidden = true;
     ov.innerHTML = "";
     document.body.style.overflow = "";
-    if (!S.m3.desafioB) {
+    if (!cancelar && !S.m3.desafioB) {
       S.m3.desafioB = true;
       somar(50);
       toast("Desafio B concluído. +50 pts");
@@ -1062,7 +1085,7 @@
       const segs = m.de.concat(m.corpo).filter((s) => typeof s !== "string" && isRel(s.c, m.resposta)).length;
       return a + 100 + segs * 30;
     }, 0);
-    return m1 + M2.length * 100 + 150;
+    return 50 + m1 + M2.length * 100 + 150;
   }
   function telaLaudo() {
     const max = maxPontos();
@@ -1084,7 +1107,7 @@
         <div><div class="total">${S.pontos}</div><span class="patente">${patente}</span></div>
         <div class="stack" style="gap:6px">
           <p><strong>${p}%</strong> da pontuação máxima de ${max} pontos.</p>
-          <p style="color:var(--muted)">Missão 1: ${m1c} de ${S.m1.resultados.length} vereditos corretos · Missão 2: ${m2d} donos e ${m2o} decisões corretas em ${S.m2.resultados.length} endereços · Missão 3: ${(S.m3.desafioA ? 1 : 0) + (S.m3.desafioB ? 1 : 0)} de 2 desafios.</p>
+          <p style="color:var(--muted)">Abertura: ${S.abertura ? { app: "abriu o app oficial", ignorar: "ignorou a mensagem", link: "tocou no link" }[S.abertura] : "não respondida"} · Missão 1: ${m1c} de ${S.m1.resultados.length} vereditos corretos · Missão 2: ${m2d} donos e ${m2o} decisões corretas em ${S.m2.resultados.length} endereços · Missão 3: ${(S.m3.desafioA ? 1 : 0) + (S.m3.desafioB ? 1 : 0)} de 2 desafios.</p>
         </div>
       </div>
       <div class="duas">
@@ -1118,7 +1141,11 @@
   /* ---------- Eventos ---------- */
   const acoes = {
     ir: (el) => ir(el.dataset.v),
-    abertura: (el) => { S.abertura = el.dataset.k; render(); const b = view.querySelector(`[data-k="${el.dataset.k}"]`); if (b) b.focus(); },
+    abertura: (el) => {
+      if (S.abertura) return;
+      S.abertura = el.dataset.k;
+      const ptsAb = { app: 50, ignorar: 20, link: 0 }[S.abertura];
+      if (ptsAb) somar(ptsAb); render(); const b = view.querySelector(`[data-k="${el.dataset.k}"]`); if (b) b.focus(); },
     seg: (el) => m1Toggle(el.dataset.id),
     veredito: (el) => m1Veredito(el.dataset.v),
     proximo1: () => m1Proximo(),
@@ -1129,6 +1156,7 @@
     reset: () => {
       if (!S.confirmarReset) { S.confirmarReset = true; render(); const b = view.querySelector('[data-acao="reset"]'); if (b) b.focus(); return; }
       S = novoEstado();
+      try { localStorage.removeItem(CHAVE); } catch (e) {}
       ir("inicio");
       toast("Operação reiniciada.");
     }
@@ -1142,10 +1170,21 @@
   document.addEventListener("keydown", (e) => {
     const el = e.target.closest && e.target.closest('[role="button"][data-acao]');
     if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); acoes[el.dataset.acao](el); }
-    if (e.key === "Escape" && !document.getElementById("overlay").hidden) fecharTroca();
+    const ovEl = document.getElementById("overlay");
+    if (!ovEl.hidden) {
+      if (e.key === "Escape") { fecharTroca(true); toast("Troca cancelada. Sem pontos."); return; }
+      if (e.key === "Tab") {
+        const f = [...ovEl.querySelectorAll("button:not([disabled])")];
+        if (f.length) {
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        }
+      }
+    }
   });
   view.addEventListener("input", (e) => {
-    if (e.target.id === "dupla") S.dupla = e.target.value;
+    if (e.target.id === "dupla") { S.dupla = e.target.value; salvar(); }
   });
   view.addEventListener("change", (e) => {
     const t = e.target;
@@ -1153,6 +1192,7 @@
   });
 
   render();
+  if (S.pontos > 0 || S.m1.resultados.length || S.m2.resultados.length) toast("Progresso da dupla recuperado.");
 </script>
 
 <script data-goatcounter="https://jpereira.goatcounter.com/count"
